@@ -29,8 +29,6 @@
   #title .t { font-family: 'Snell Roundhand', 'Brush Script MT', 'Segoe Script', cursive; font-size: clamp(44px, 6.4cqw, 96px); font-weight: 700; line-height: 0.92; white-space: pre;
     color: #fff3d6; text-shadow: 0 0 16px rgba(255, 50, 60, .85), 0 0 34px rgba(255, 190, 80, .45), 0 0 2px #fff; letter-spacing: .5px; }
   #title .s { margin-top: 10px; font-size: clamp(15px, 1.5cqw, 22px); letter-spacing: 4px; color: rgba(255, 236, 200, .82); padding-left: 6px; }
-  #title .by { margin-top: 8px; font-size: clamp(13px, 1.15cqw, 17px); letter-spacing: 2px; color: rgba(255, 210, 150, .7); padding-left: 6px; }
-  body.local #title .by { display: none; } /* 本地打开（他自己录屏）不显示水印，网上的版本才有 */
   #start .by { margin-top: 14px; font-size: 14px; letter-spacing: 2px; color: rgba(255, 225, 180, .65); }
   #cam { position: absolute; right: 22px; top: 22px; width: 240px; aspect-ratio: 4/3; border-radius: 18px; overflow: hidden; opacity: 0; transform: scale(.9);
     transition: .35s; border: 2px solid rgba(255, 210, 122, .75); box-shadow: 0 0 24px rgba(255, 50, 60, .35); background: #000; pointer-events: none; }
@@ -58,7 +56,6 @@
   body.portrait #title { left: 5cqw; top: 3cqh; }
   body.portrait #title .t { font-size: 11cqw; }
   body.portrait #title .s { font-size: 3.6cqw; letter-spacing: 3px; }
-  body.portrait #title .by { font-size: 3cqw; }
   body.portrait #cam { right: 4cqw; top: 3cqh; width: 30cqw; border-radius: 12px; }
   body.portrait #gest { font-size: 22px; }
   body.portrait #bar button { padding: 6px 10px; font-size: 12px; }
@@ -83,7 +80,7 @@
 <div id="app">
   <div id="stage"></div>
   <div id="title"><div class="t">Merry
-  通讯录-mas</div><div class="s">伸手抓一位通讯录英雄</div><div class="by">小红书 @盖比Gabe</div></div>
+  通讯录-mas</div><div class="s">伸手抓一位通讯录英雄</div></div>
   <div id="cam"><canvas id="preview" width="320" height="240"></canvas><div id="gest"></div></div>
   <video id="video" playsinline muted></video>
   <div id="bottom">
