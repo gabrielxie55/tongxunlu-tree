@@ -22,8 +22,6 @@ export const PHOTOS = [
   clip('zyt', '周阴婷', 0.669, 2.5, '圣诞榜单没进\n雪橇上却是销冠', '树下很惨淡\n床上却是销冠'),
   clip('jy', '简英', 0.771, 3.2, '圣诞不送礼物的\n都是蠕虫', '圣诞袜里没茄子\n啥也不是'), // 「蠕虫…啥也不是天天的」
   clip('fj', '凤姐', 0.75, 2.0, '往后推三百年\n没有圣诞老人配得上我', '比不过我的智商\n就拿茄子来弥补'), // 「往后推三百年…在身高和相貌上来弥补」
-  clip('hmm', '胡妈妈', 0.75, 2.5, '谢谢各位老板\n圣诞路子也宽', '谢谢「沃爱吃茄子」\n送的圣诞袜'), // 读粉丝 ID
-  clip('zym', '章鱼妹', 0.744, 2.0, '全世界都在讲\nMerry Christmas', '全世界都在讲\n白袜和茄子'), // 中郭话
   // 彩蛋：cupcakke 版的套娃假发原样搬过来
   { id: 'purple-bob', who: 'cupcakke', src: 'assets/photos/purple-bob.jpg', alts: ['pink', 'blonde', 'red'].map(k => `assets/photos/purple-bob-${k}.jpg`), aspect: 1, act: 'wigFlew', sfx: 'my-wig-flew-mommy',
     light: 'Jingle bells jingle bells\nmy wig flew all the way',

@@ -435,7 +435,7 @@ function focusTarget(card) {
   pos.addScaledVector(camera.up, vh * (portrait ? -0.01 : 0.035));
   return { pos, quat: camera.quaternion.clone(), scale: s };
 }
-// 不重复：这一轮抓过的英雄先不再出现，15 张都抓过一遍才重新开始（新一轮的第一张也不会是刚放回去那张）
+// 不重复：这一轮抓过的英雄先不再出现，所有卡都抓过一遍才重新开始（新一轮的第一张也不会是刚放回去那张）
 // 手势捏、点卡片、遥控器 OK 都按这个挑；数字键、= / - 是点名，照样能点到
 const used = new Set();
 const fresh = (c) => !used.has(c);
