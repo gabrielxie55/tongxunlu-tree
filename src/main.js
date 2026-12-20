@@ -435,8 +435,29 @@ function focusTarget(card) {
   pos.addScaledVector(camera.up, vh * (portrait ? -0.01 : 0.035));
   return { pos, quat: camera.quaternion.clone(), scale: s };
 }
+// 不重复：这一轮抓过的英雄先不再出现，15 张都抓过一遍才重新开始（新一轮的第一张也不会是刚放回去那张）
+// 手势捏、点卡片、遥控器 OK 都按这个挑；数字键、= / - 是点名，照样能点到
+const used = new Set();
+const fresh = (c) => !used.has(c);
+function markUsed(c) { used.add(c); if (cards.every(x => used.has(x))) { used.clear(); used.add(c); } }
+// 挑离画面某个位置最近、这一轮还没抓过的一张（先挑朝向镜头的，没有再挑背面的）
+function nearestFresh(score) {
+  let best = null, bd = 1e9, back = null, bb = 1e9;
+  for (const c of cards) {
+    if (c.group.parent !== treeGroup || !fresh(c)) continue;
+    c.group.getWorldPosition(tmpV);
+    const facing = tmpV.clone().sub(camera.position).normalize().dot(new THREE.Vector3(0, 0, 1).applyQuaternion(c.group.getWorldQuaternion(tmpQ)));
+    const z = tmpV.distanceTo(camera.position); tmpV.project(camera);
+    const dd = score(tmpV, z);
+    if (facing > 0.1) { if (dd < bb) { bb = dd; back = c; } continue; }
+    if (dd < bd) { bd = dd; best = c; }
+  }
+  return best || back;
+}
+const nearNdc = (ndc) => (p) => Math.hypot(p.x - ndc.x, p.y - ndc.y) + (p.z > 0.999 ? 9 : 0);
 function focus(card) {
   if (S.focus === card) { card.play(); return; }
+  markUsed(card);
   if (S.focus) unfocus();
   S.leaving = S.leaving.filter(l => l.card !== card);
   card.group.updateWorldMatrix(true, false);
@@ -552,18 +573,9 @@ function pinchPick() {
   if (S.focus) { S.focus.play(); return; }
   const ndc = new THREE.Vector2(st.px * 2 - 1, -(st.py * 2 - 1));
   const hit = raycastCard(ndc);
-  if (hit) return focus(hit);
-  // 没点中：挑离手最近、朝向镜头的那张
-  let best = null, bd = 1e9;
-  for (const c of cards) {
-    if (c.group.parent !== treeGroup) continue;
-    c.group.getWorldPosition(tmpV);
-    const facing = tmpV.clone().sub(camera.position).normalize().dot(new THREE.Vector3(0, 0, 1).applyQuaternion(c.group.getWorldQuaternion(tmpQ)));
-    if (facing > 0.1) continue; // 背对镜头
-    tmpV.project(camera);
-    const dd = Math.hypot(tmpV.x - ndc.x, tmpV.y - ndc.y) + (tmpV.z > 0.999 ? 9 : 0);
-    if (dd < bd) { bd = dd; best = c; }
-  }
+  if (hit && fresh(hit)) return focus(hit);
+  // 没捏中，或捏中的是这一轮抓过的：换离手最近、还没抓过的那张
+  const best = nearestFresh(nearNdc(ndc));
   if (best) focus(best);
 }
 const ray = new THREE.Raycaster();
@@ -690,7 +702,7 @@ cv.addEventListener('pointerup', (e) => {
       const h = ray.intersectObjects([S.focus.frame, S.focus.photo], false);
       if (h.length) S.focus.play(); else unfocus();
     } else {
-      const c = raycastCard(ndc); if (c) focus(c);
+      const c = raycastCard(ndc); if (c) { const f = fresh(c) ? c : nearestFresh(nearNdc(ndc)); if (f) focus(f); } // 点到这一轮抓过的，换旁边没抓过的
     }
   }
 });
@@ -703,16 +715,7 @@ function unlockVideos() {
 }
 // 电视遥控器 / 键盘：抓离画面中间最近的一张
 function grabFront() {
-  let best = null, bd = 1e9;
-  for (const c of cards) {
-    if (c.group.parent !== treeGroup) continue;
-    c.group.getWorldPosition(tmpV);
-    const facing = tmpV.clone().sub(camera.position).normalize().dot(new THREE.Vector3(0, 0, 1).applyQuaternion(c.group.getWorldQuaternion(tmpQ)));
-    if (facing > 0.1) continue;
-    const z = tmpV.distanceTo(camera.position); tmpV.project(camera);
-    const dd = Math.hypot(tmpV.x * 0.6, tmpV.y) + z * 0.02;
-    if (dd < bd) { bd = dd; best = c; }
-  }
+  const best = nearestFresh((p, z) => Math.hypot(p.x * 0.6, p.y) + z * 0.02);
   if (best) focus(best);
 }
 function onResize() { // 窗口变了、切了竖屏框都会到这
@@ -856,4 +859,4 @@ async function peek(i, t = 0) {
   if (v) { v.pause(); v.currentTime = t; await new Promise(r => v.addEventListener('seeked', r, { once: true })); }
   window.__app.advance(0.4);
 }
-window.__app = { scenery, ringGo, peek, hands, CAM, advance: (sec) => { const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, i === n - 1); }, focus: (i) => focus(cards[i]), unfocus, setMode, gesture: (g) => hands.onGesture(g), cards, S, setWords, lightsUp, letItSnow };
+window.__app = { pinchPick, grabFront, used, scenery, ringGo, peek, hands, CAM, advance: (sec) => { const n = Math.round(sec * 30); for (let i = 0; i < n; i++) frame(1 / 30, i === n - 1); }, focus: (i) => focus(cards[i]), unfocus, setMode, gesture: (g) => hands.onGesture(g), cards, S, setWords, lightsUp, letItSnow };
