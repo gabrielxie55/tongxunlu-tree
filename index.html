@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="通讯录圣诞树">
+<meta name="theme-color" content="#030716">
+<title>Merry 通讯录-mas</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<script type="importmap">
+{ "imports": {
+  "three": "./assets/vendor/three/build/three.module.js",
+  "three/addons/": "./assets/vendor/three/examples/jsm/"
+} }
+</script>
+<style>
+  :root { --red: #d4142f; --gold: #ffd27a; --ink: #fff6e6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--ink);
+    font-family: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; -webkit-user-select: none; user-select: none; }
+  /* 整个画面装在 #app 里：平时铺满窗口；按 V（或「📱 竖屏」）变成正中间一个 9:16 的竖框，方便录竖屏 */
+  #app { position: fixed; inset: 0; overflow: hidden; container-type: size; background: #020611; }
+  body.frame916 #app { inset: 0 auto 0 50%; width: min(100vw, 100vh * 9 / 16); transform: translateX(-50%); box-shadow: 0 0 0 1px rgba(255, 210, 122, .25); }
+  #stage, #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #title { position: absolute; left: 28px; top: 22px; pointer-events: none; }
+  #title .t { font-family: 'Snell Roundhand', 'Brush Script MT', 'Segoe Script', cursive; font-size: clamp(44px, 6.4cqw, 96px); font-weight: 700; line-height: 0.92; white-space: pre;
+    color: #fff3d6; text-shadow: 0 0 16px rgba(255, 50, 60, .85), 0 0 34px rgba(255, 190, 80, .45), 0 0 2px #fff; letter-spacing: .5px; }
+  #title .s { margin-top: 10px; font-size: clamp(15px, 1.5cqw, 22px); letter-spacing: 4px; color: rgba(255, 236, 200, .82); padding-left: 6px; }
+  #title .by { margin-top: 8px; font-size: clamp(13px, 1.15cqw, 17px); letter-spacing: 2px; color: rgba(255, 210, 150, .7); padding-left: 6px; }
+  body.local #title .by { display: none; } /* 本地打开（他自己录屏）不显示水印，网上的版本才有 */
+  #start .by { margin-top: 14px; font-size: 14px; letter-spacing: 2px; color: rgba(255, 225, 180, .65); }
+  #cam { position: absolute; right: 22px; top: 22px; width: 240px; aspect-ratio: 4/3; border-radius: 18px; overflow: hidden; opacity: 0; transform: scale(.9);
+    transition: .35s; border: 2px solid rgba(255, 210, 122, .75); box-shadow: 0 0 24px rgba(255, 50, 60, .35); background: #000; pointer-events: none; }
+  #cam.on { opacity: 1; transform: none; }
+  #cam canvas { width: 100%; height: 100%; display: block; }
+  #gest { position: absolute; right: 8px; bottom: 6px; font-size: 30px; opacity: 0; transition: .2s; filter: drop-shadow(0 0 6px #000); }
+  #gest.on { opacity: 1; }
+  #bottom { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: max-content; max-width: 96cqw; }
+  #hint { font-size: 13px; padding: 6px 14px; border-radius: 99px; background: rgba(40, 6, 10, .55); border: 1px solid rgba(255, 210, 122, .35); color: #ffe9c4; backdrop-filter: blur(8px); white-space: nowrap; max-width: 94cqw; overflow: hidden; text-overflow: ellipsis; }
+  #bar { display: flex; gap: 6px; padding: 6px; border-radius: 99px; background: rgba(30, 6, 10, .6); border: 1px solid rgba(255, 210, 122, .28); backdrop-filter: blur(10px); flex-wrap: wrap; justify-content: center; }
+  #bar button { all: unset; cursor: pointer; font-size: 13px; padding: 7px 13px; border-radius: 99px; color: #ffe6c0; transition: .15s; white-space: nowrap; }
+  #bar button:hover { background: rgba(255, 90, 90, .18); }
+  #bar button.on { background: rgba(212, 20, 47, .55); color: #fff; }
+  #bar button.heavy { background: var(--red); color: #fff; }
+  body.clean #bottom { opacity: 0; pointer-events: none; } /* H 键只藏底部按钮，标题留着 */
+  #start, #loading { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; transition: opacity .6s; z-index: 10; padding: 0 5cqw; }
+  #start { background: radial-gradient(ellipse at center, rgba(90, 10, 20, .55), rgba(2, 6, 17, .92)); cursor: pointer; }
+  #start.gone, #loading.done { opacity: 0; pointer-events: none; }
+  #start .big { font-family: 'Snell Roundhand', 'Brush Script MT', cursive; font-size: clamp(40px, 7cqw, 92px); color: #fff3d6; text-shadow: 0 0 26px rgba(255, 40, 60, .9), 0 0 50px rgba(255, 190, 80, .4); }
+  #start .go { display: inline-block; margin-top: 22px; padding: 12px 30px; border-radius: 99px; background: var(--red); color: #fff; font-size: 17px; box-shadow: 0 0 30px rgba(212, 20, 47, .6); }
+  #start .tip { margin-top: 18px; font-size: 13px; color: rgba(255, 236, 200, .6); line-height: 1.9; }
+  #loading { background: #020611; font-size: 15px; color: #ffe0b0; letter-spacing: 2px; z-index: 11; }
+  #video { display: none; }
+  /* 竖屏：标题、摄像头小窗按画面宽度缩放，别挡住树 */
+  body.portrait #title { left: 5cqw; top: 3cqh; }
+  body.portrait #title .t { font-size: 11cqw; }
+  body.portrait #title .s { font-size: 3.6cqw; letter-spacing: 3px; }
+  body.portrait #title .by { font-size: 3cqw; }
+  body.portrait #cam { right: 4cqw; top: 3cqh; width: 30cqw; border-radius: 12px; }
+  body.portrait #gest { font-size: 22px; }
+  body.portrait #bar button { padding: 6px 10px; font-size: 12px; }
+  body.portrait #start .big { font-size: 12cqw; }
+  /* 手机：不要竖屏框按钮，提示换成触屏玩法，按钮避开底部横条 */
+  .tip-touch, .tip-tv { display: none; }
+  body.touch .tip-pc, body.tv .tip-pc { display: none; }
+  body.touch .tip-touch, body.tv .tip-tv { display: block; }
+  body.touch #b-frame, body.tv #b-frame, body.tv #b-cam { display: none; }
+  body.touch #bottom { padding-bottom: env(safe-area-inset-bottom); }
+  body.touch #hint, body.tv #hint { white-space: normal; text-align: center; line-height: 1.5; }
+  html, body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  /* 电视：字和按钮都放大，坐沙发上也看得清 */
+  body.tv #hint { font-size: 22px; padding: 10px 26px; }
+  body.tv #bar button { font-size: 20px; padding: 10px 18px; }
+  body.tv #bar button:focus { outline: 3px solid #ffd27a; background: rgba(212, 20, 47, .55); }
+  body.tv #start .go { font-size: 26px; padding: 16px 40px; }
+  body.tv #start .tip { font-size: 20px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="title"><div class="t">Merry
+  通讯录-mas</div><div class="s">伸手抓一位通讯录英雄</div><div class="by">小红书 @盖比Gabe</div></div>
+  <div id="cam"><canvas id="preview" width="320" height="240"></canvas><div id="gest"></div></div>
+  <video id="video" playsinline muted></video>
+  <div id="bottom">
+    <div id="hint"></div>
+    <div id="bar">
+      <button id="b-mode"></button>
+      <button id="b-snow">❄️ 大雪</button>
+      <button id="b-cam">📷 手势</button>
+      <button id="b-music">🔔 音乐</button>
+      <button id="b-sfx">🔊 原声</button>
+      <button id="b-words"></button>
+      <button id="b-frame">📱 竖屏</button>
+      <button id="b-full">⛶ 全屏</button>
+    </div>
+  </div>
+  <div id="start">
+    <div>
+      <div class="big">Merry 通讯录-mas</div>
+      <div class="by">小红书 @盖比Gabe 制作 · 粉丝向非官方作品</div>
+      <div class="go">点一下开始（有声音）</div>
+      <div class="tip tip-touch">点卡片抓一位英雄 · 再点一下重播 · 点空白处放回<br>拖动转圈 · 两指缩放 · 也可以点「📷 手势」用前置摄像头隔空玩</div>
+      <div class="tip tip-tv">遥控器：OK 抓一位英雄 / 重播 · ← → 转圈（抓着时换人）<br>↑ 炸开 / 收回 · ↓ 英雄们连成一圈飞 · 返回键 放回去</div>
+      <div class="tip tip-pc">点「📷 手势」用摄像头玩：🖐 张开手炸开 · ✊ 握拳收回 · 🤏 捏一下抓一位英雄 · ☝️ 食指画个圈，英雄们连成一圈飞 · 👋 手放左边 / 右边转圈 · ✋ 手掌往前推放大、往后收缩小<br>不开摄像头也行：拖动转圈 · 点卡片 · 空格炸开 / 收回 · 数字键 1~0 直接抓 · R 连成一圈飞 · V 切竖屏框 · H 隐藏按钮方便录屏</div>
+    </div>
+  </div>
+  <div id="loading">正在给通讯录英雄戴圣诞帽…</div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

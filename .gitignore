@@ -1,0 +1,10 @@
+# 原始素材、中间文件不上传
+/素材/
+/work/
+/photos/
+/文案.txt
+.DS_Store
+# 处理素材用的脚本只留本地预览服务器
+tools/*
+!tools/serve.py
+/名场面候选预览.mp4
