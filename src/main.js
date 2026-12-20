@@ -499,7 +499,7 @@ function slotLocal(card, time, out) {
 }
 const slot = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: 1 };
 
-// ---------------- 画圈：食指绕一圈，所有英雄连成一圈绕着树飞 ----------------
+// ---------------- 🤘 或食指画圈：所有英雄连成一圈绕着树飞 ----------------
 const RING_DUR = 6.5, Y_AXIS = new THREE.Vector3(0, 1, 0), ringTmp = new THREE.Vector3();
 cards.forEach((c, i) => { c.idx = i; });
 function ringGo(dir = 1) {
@@ -564,6 +564,7 @@ hands.onGesture = (g) => {
   else if (g === 'pinch') { pinchPick(); }
   else if (g === 'victory') { letItSnow(); setHint(HINTS.victory); }
   else if (g === 'thumb') { lightsUp(); setHint(HINTS.thumb); }
+  else if (g === 'rock') { ringGo(1); return; } // 🤘 比一下就连成一圈飞（比画圈好认）
   else if (g === 'none' && !hands.state.present) setHint(HINTS.noHand);
   showGesture(g);
 };
@@ -601,7 +602,7 @@ function setWords(w) {
 let hintTimer;
 function setHint(h) { $('#hint').textContent = h; }
 function showGesture(g) {
-  const map = { open: '🖐', fist: '✊', pinch: '🤏', victory: '✌️', thumb: '👍', point: '☝️', circle: '🌀', none: '' };
+  const map = { open: '🖐', fist: '✊', pinch: '🤏', victory: '✌️', thumb: '👍', point: '☝️', rock: '🤘', circle: '🌀', none: '' };
   const el = $('#gest'); el.textContent = map[g] || ''; el.classList.toggle('on', !!map[g]);
 }
 function updateButtons() {
